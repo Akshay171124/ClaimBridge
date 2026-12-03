@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+      - name: End-to-end run on synthetic samples
+        run: |
+          claimbridge run --claims samples/837p_sample.x12 --remit samples/835_sample.x12 \
+            --adt samples/adt_registrations.hl7 --out out --as-of 2026-12-03
+          claimbridge verify-audit out/audit.jsonl
